@@ -1,0 +1,508 @@
+﻿@page "/journals"
+@using JournalApp.Models
+@using JournalApp.Services
+@using Markdig
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<div class="journal-editor-view animate-fade-in">
+    <!-- Header with Meta -->
+    <header class="editor-header">
+        <div class="date-context">
+            <span class="day">@selectedDate.ToString("dddd")</span>
+            <span class="full-date">@selectedDate.ToString("MMM dd, yyyy")</span>
+        </div>
+        <div class="save-status">
+            @if (entry?.Id != 0)
+            {
+                <span class="status-dot saved"></span>
+                <span class="status-text">Saved</span>
+            }
+            else
+            {
+                <span class="status-dot new"></span>
+                <span class="status-text">Drafting</span>
+            }
+        </div>
+    </header>
+
+    <!-- Main Input Section -->
+    <div class="editor-body">
+        <div class="editor-tabs">
+            <button class="tab-btn @(!isPreviewMode ? "active" : "")" @onclick="() => isPreviewMode = false">Write</button>
+            <button class="tab-btn @(isPreviewMode ? "active" : "")" @onclick="() => { isPreviewMode = true; UpdatePreview(); }">Preview</button>
+        </div>
+
+        @if (!isPreviewMode)
+        {
+            <input placeholder="A title for your day..." 
+                   @bind="title" 
+                   class="minimal-title-input" />
+
+            <div class="textarea-wrapper">
+                <MarkdownToolbar TargetElement="contentArea" OnContentChanged="UpdateContentFromToolbar" />
+                <textarea @ref="contentArea"
+                          placeholder="Start typing..." 
+                          @bind="content" 
+                          @bind:event="oninput"
+                          @bind:after="UpdatePreview" 
+                          class="minimal-textarea"></textarea>
+            </div>
+        }
+        else
+        {
+            <div class="preview-container animate-fade-in">
+                <h1 class="preview-title">@(string.IsNullOrWhiteSpace(title) ? "Untitled" : title)</h1>
+                <div class="markdown-content">
+                    @((MarkupString)renderedContent)
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Metadata & Actions Footer -->
+    <div class="editor-footer">
+        <div class="meta-row">
+            <div class="meta-group">
+                <label>Vibe</label>
+                <div class="mood-chips">
+                    @foreach (var mood in primaryMoods)
+                    {
+                        <button class="mood-chip @(selectedPrimaryMood == mood ? "active" : "")"
+                                @onclick="() => SelectPrimaryMood(mood)">
+                            @GetMoodEmoji(mood) @mood
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="meta-group">
+                <label>Tags</label>
+                <div class="tag-chips">
+                    @foreach (var tag in predefinedTags)
+                    {
+                        <button class="tag-chip @(selectedTags.Contains(tag) ? "active" : "")"
+                                @onclick="() => ToggleTag(tag)">
+                            #@tag
+                        </button>
+                    }
+                    <div class="add-tag-inline">
+                        <input placeholder="+" @bind="newCustomTag" @onkeyup="HandleCustomTagKeyPress" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-row">
+            <button class="save-btn-clean" @onclick="SaveEntry">
+                Save Changes
+            </button>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <span class="action-msg">@message</span>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .journal-editor-view {
+        max-width: 800px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        padding: 20px 0;
+    }
+
+    .editor-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 16px;
+    }
+
+    .date-context { display: flex; flex-direction: column; }
+    .day { font-size: 1.25rem; font-weight: 600; }
+    .full-date { font-size: 0.9rem; color: var(--text-secondary); }
+
+    .save-status { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-secondary); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
+    .status-dot.saved { background: #2ecc71; }
+    .status-dot.new { background: #f1c40f; }
+
+    .editor-body { display: flex; flex-direction: column; gap: 16px; }
+    
+    .minimal-title-input {
+        font-size: 2.5rem;
+        font-weight: 700;
+        border: none;
+        padding: 0;
+        background: transparent;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
+    }
+    
+    .minimal-title-input::placeholder { opacity: 0.2; }
+
+    .minimal-textarea {
+        font-size: 1.15rem;
+        line-height: 1.8;
+        border: none;
+        padding: 16px 0;
+        min-height: 300px;
+        background: transparent;
+        color: var(--text-primary);
+        resize: none;
+        width: 100%;
+        outline: none;
+    }
+
+    .textarea-wrapper {
+        border-radius: 8px;
+        background: var(--bg-surface);
+        transition: all 0.2s;
+    }
+
+    .editor-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        padding-top: 32px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+    
+    .meta-group { display: flex; flex-direction: column; gap: 12px; }
+    .meta-group label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em; }
+
+    .mood-chips, .tag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .mood-chip, .tag-chip {
+        padding: 6px 12px;
+        background: var(--bg-secondary);
+        border: 1px solid transparent;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .mood-chip.active { background: var(--primary-color); color: white; }
+    .tag-chip.active { color: var(--primary-color); border-color: var(--primary-color); background: transparent; }
+
+    .add-tag-inline input {
+        width: 60px;
+        padding: 4px 8px;
+        border-radius: 12px;
+        border: 1px dashed var(--border-color);
+        font-size: 0.8rem;
+    }
+
+    .action-row { display: flex; align-items: center; gap: 24px; }
+
+    .save-btn-clean {
+        padding: 12px 32px;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .save-btn-clean:hover { opacity: 0.9; }
+    .action-msg { font-size: 0.85rem; color: var(--primary-color); }
+
+    /* Tabs */
+    .editor-tabs {
+        display: flex;
+        gap: 24px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-btn {
+        background: transparent;
+        border: none;
+        padding: 8px 0;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        position: relative;
+        transition: color 0.2s;
+    }
+
+    .tab-btn.active {
+        color: var(--primary-color);
+    }
+
+    .tab-btn.active::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--primary-color);
+    }
+
+    /* Preview Content Styling */
+    .preview-container {
+        padding: 20px 0;
+        min-height: 400px;
+    }
+
+    .preview-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 32px;
+        letter-spacing: -0.02em;
+    }
+
+    .markdown-content {
+        line-height: 1.8;
+        font-size: 1.15rem;
+        color: var(--text-primary);
+    }
+
+    .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .markdown-content ul, .markdown-content ol {
+        padding-left: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .markdown-content li {
+        margin-bottom: 0.5rem;
+    }
+
+    .markdown-content a {
+        color: var(--primary-color);
+        text-decoration: underline;
+    }
+
+    .markdown-content blockquote {
+        border-left: 4px solid var(--primary-color);
+        padding-left: 1rem;
+        margin-left: 0;
+        color: var(--text-secondary);
+        font-style: italic;
+    }
+
+    @@media (max-width: 600px) {
+        .meta-row { grid-template-columns: 1fr; gap: 24px; }
+        .minimal-title-input { font-size: 1.75rem; }
+    }
+</style>
+
+@code {
+    // Journal entry
+    JournalEntry entry;
+    private ElementReference contentArea;
+
+    // UI State
+    bool isPreviewMode = false;
+
+    // Inputs
+    string title = "";
+    string content = "";
+    string renderedContent = "";
+    string message = "";
+
+    async Task UpdateContentFromToolbar(string newValue)
+    {
+        content = newValue;
+        UpdatePreview();
+    }
+
+    // Moods
+    string[] primaryMoods = { "Happy", "Sad", "Angry", "Excited", "Calm" };
+    string[] secondaryMoods = { "Tired", "Stressed", "Motivated", "Relaxed" };
+    string selectedPrimaryMood = "";
+    List<string> selectedSecondaryMoods = new List<string>();
+
+    // Tags
+    List<string> predefinedTags = new List<string> { "Work", "Personal", "Fitness", "Study", "Travel" };
+    List<string> selectedTags = new List<string>();
+    string newCustomTag = "";
+
+    // Track which date is currently selected in the calendar
+    DateTime selectedDate = DateTime.Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Parse ?date=yyyy-MM-dd from the current URI without external helpers
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var dateStr = GetQueryParam(uri, "date");
+        if (!string.IsNullOrEmpty(dateStr) && DateTime.TryParse(dateStr, out var parsed))
+            selectedDate = parsed.Date;
+        else
+            selectedDate = DateTime.Today;
+
+        // Load entry for selected date
+        await LoadEntry(selectedDate);
+    }
+
+    // Load entry by date
+    async Task LoadEntry(DateTime date)
+    {
+        selectedDate = date;
+        entry = await Db.GetEntryByDateAsync(date);
+
+        if (entry != null)
+        {
+            title = entry.Title;
+            content = entry.Content;
+
+            if (!string.IsNullOrEmpty(entry.Moods))
+            {
+                var moods = entry.Moods.Split(';');
+                selectedPrimaryMood = moods[0];
+                selectedSecondaryMoods = moods.Length >1 ? moods[1].Split(',').ToList() : new List<string>();
+            }
+
+            // Load tags
+            var tags = await Db.GetTagsForEntry(entry.Id);
+            selectedTags = tags.Select(t => t.Name).ToList();
+        }
+        else
+        {
+            title = "";
+            content = "";
+            selectedPrimaryMood = "";
+            selectedSecondaryMoods.Clear();
+            selectedTags.Clear();
+            entry = null;
+        }
+
+        UpdatePreview();
+    }
+
+    // Save entry with moods and tags
+    async Task SaveEntry()
+    {
+        if (string.IsNullOrEmpty(selectedPrimaryMood))
+        {
+            message = "⚠️ Please select a primary mood!";
+            return;
+        }
+
+        if (entry == null)
+        {
+            entry = new JournalEntry
+            {
+                EntryDate = selectedDate,
+                CreatedAt = DateTime.Now
+            };
+        }
+
+        entry.Title = title;
+        entry.Content = content;
+        entry.UpdatedAt = DateTime.Now;
+        entry.Moods = selectedPrimaryMood + ";" + string.Join(",", selectedSecondaryMoods);
+
+        // Save entry first
+        await Db.SaveEntryAsync(entry);
+
+        // Remove old tags
+        var oldTags = await Db.GetTagsForEntry(entry.Id);
+        foreach (var t in oldTags)
+        {
+            await Db.RemoveTagFromEntry(entry.Id, t.Id);
+        }
+
+        // Save selected tags
+        foreach (var tagName in selectedTags)
+        {
+            var tag = await Db.GetOrAddTagAsync(tagName);
+            await Db.AssignTagToEntry(entry.Id, tag.Id);
+        }
+
+        message = "Saved successfully ✔";
+        
+        // Auto-hide message after 3 seconds
+        await Task.Delay(3000);
+        message = "";
+        StateHasChanged();
+        
+        UpdatePreview();
+    }
+
+    void UpdatePreview()
+    {
+        renderedContent = Markdown.ToHtml(content ?? "");
+    }
+
+    // Mood helpers
+    void SelectPrimaryMood(string mood) => selectedPrimaryMood = mood;
+    void ToggleSecondaryMood(string mood)
+    {
+        if (selectedSecondaryMoods.Contains(mood))
+            selectedSecondaryMoods.Remove(mood);
+        else if (selectedSecondaryMoods.Count <2)
+            selectedSecondaryMoods.Add(mood);
+    }
+
+    string GetMoodEmoji(string mood) => mood switch
+    {
+        "Happy" => "😊",
+        "Sad" => "😔",
+        "Angry" => "😠",
+        "Excited" => "🤩",
+        "Calm" => "😌",
+        _ => "😐"
+    };
+
+    // Tag helpers
+    void ToggleTag(string tag)
+    {
+        if (selectedTags.Contains(tag))
+            selectedTags.Remove(tag);
+        else
+            selectedTags.Add(tag);
+    }
+
+    void HandleCustomTagKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") AddCustomTag();
+    }
+
+    void AddCustomTag()
+    {
+        if (!string.IsNullOrWhiteSpace(newCustomTag) && !selectedTags.Contains(newCustomTag))
+        {
+            selectedTags.Add(newCustomTag);
+            if (!predefinedTags.Contains(newCustomTag))
+                predefinedTags.Add(newCustomTag);
+            newCustomTag = "";
+        }
+    }
+
+    // Simple query string parser for NavigationManager.Uri
+    string GetQueryParam(Uri uri, string key)
+    {
+        if (uri == null) return null;
+        var q = uri.Query;
+        if (string.IsNullOrEmpty(q)) return null;
+        var trimmed = q.TrimStart('?');
+        var pairs = trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var p in pairs)
+        {
+            var kv = p.Split('=',2);
+            var k = Uri.UnescapeDataString(kv[0]);
+            if (string.Equals(k, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return kv.Length >1 ? Uri.UnescapeDataString(kv[1]) : string.Empty;
+            }
+        }
+        return null;
+    }
+}

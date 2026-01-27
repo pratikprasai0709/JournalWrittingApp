@@ -1,0 +1,248 @@
+﻿@page "/entries"
+@using System
+@using System.Linq
+@using System.Collections.Generic
+@using Microsoft.AspNetCore.Components
+@using JournalApp.Models
+@using JournalApp.Services
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<h3>Journal Entries</h3>
+
+<div style="margin-bottom:12px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+ <div>
+ <label>Search</label><br />
+ <input placeholder="Title or content" @bind="searchText" style="padding:4px; width:220px;" />
+ </div>
+
+ <div>
+ <label>From</label><br />
+ <input type="date" value="@dateFromString" @onchange="OnDateFromChanged" />
+ </div>
+
+ <div>
+ <label>To</label><br />
+ <input type="date" value="@dateToString" @onchange="OnDateToChanged" />
+ </div>
+
+ <div>
+ <label>Mood</label><br />
+ <input placeholder="Primary mood" @bind="selectedMood" style="padding:4px; width:140px;" />
+ </div>
+
+ <div style="min-width:200px;">
+ <label>Tags</label><br />
+ <div style="max-height:120px; overflow:auto; border:1px solid #eee; padding:6px; background:#fff; min-width:160px;">
+ @if (availableTags != null)
+ {
+ @foreach (var t in availableTags)
+ {
+ <label style="display:block; font-size:0.9em;"><input type="checkbox" checked="@selectedTags.Contains(t.Name)" @onchange="(e) => ToggleTagSelection(t.Name, e)" /> @t.Name</label>
+ }
+ }
+ </div>
+ </div>
+
+ <div>
+ <button @onclick="ApplyFilters">Apply</button>
+ <button @onclick="ClearFilters">Clear</button>
+ </div>
+</div>
+
+@if (isLoading)
+{
+ <p>Loading...</p>
+}
+else if (entries == null || entries.Count ==0)
+{
+ <p>No entries match the filters.</p>
+}
+else
+{
+ <div>
+ @foreach (var e in entries)
+ {
+ <div style="border-bottom:1px solid #ddd; padding:8px0;">
+ <div style="display:flex; justify-content:space-between; align-items:center;">
+ <div>
+ <b>@e.EntryDate.ToString("yyyy-MM-dd")</b>
+ <div>@e.Title</div>
+ @if (entryTagsMap.TryGetValue(e.Id, out var tagsForEntry) && tagsForEntry?.Count >0)
+ {
+ <div style="margin-top:6px; font-size:0.9em; color:#444;">Tags: @string.Join(", ", tagsForEntry)</div>
+ }
+ </div>
+ <div>
+ <button @onclick="() => OpenEntry(e.EntryDate)">Open</button>
+ </div>
+ </div>
+ </div>
+ }
+ </div>
+
+ <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+ <button @onclick="PreviousPage" disabled="@(pageIndex ==0)">Previous</button>
+ <div>Page @(pageIndex +1) of @Math.Max(totalPages,1)</div>
+ <button @onclick="NextPage" disabled="@(pageIndex >= Math.Max(totalPages -1,0))">Next</button>
+ </div>
+}
+
+@code {
+ List<JournalEntry> entries;
+ List<Tag> availableTags;
+ Dictionary<int, List<string>> entryTagsMap = new();
+
+ // Filters
+ string searchText = string.Empty;
+ string dateFromString = string.Empty; // yyyy-MM-dd
+ string dateToString = string.Empty;
+ string selectedMood = string.Empty;
+ HashSet<string> selectedTags = new(StringComparer.OrdinalIgnoreCase);
+
+ bool isLoading = false;
+
+ int pageSize =5;
+ int pageIndex =0; // zero-based
+ int totalItems =0;
+ int totalPages =0;
+
+ protected override async Task OnInitializedAsync()
+ {
+ availableTags = await Db.GetAllTagsAsync();
+ await LoadPage();
+ }
+
+ async Task LoadPage()
+ {
+ isLoading = true;
+
+ var all = await Db.GetEntriesAsync(); // ordered descending
+
+ var filtered = new List<JournalEntry>();
+
+ DateTime? from = TryParseDate(dateFromString);
+ DateTime? to = TryParseDate(dateToString)?.AddDays(1).AddTicks(-1);
+
+ foreach (var e in all)
+ {
+ // Search text filter
+ if (!string.IsNullOrWhiteSpace(searchText))
+ {
+ var s = searchText.Trim();
+ if (!((e.Title ?? string.Empty).Contains(s, StringComparison.OrdinalIgnoreCase)
+ || (e.Content ?? string.Empty).Contains(s, StringComparison.OrdinalIgnoreCase)))
+ {
+ continue;
+ }
+ }
+
+ // Date range filter
+ if (from.HasValue && e.EntryDate < from.Value) continue;
+ if (to.HasValue && e.EntryDate > to.Value) continue;
+
+ // Mood filter (primary mood stored before ';')
+ if (!string.IsNullOrWhiteSpace(selectedMood))
+ {
+ var primary = (e.Moods ?? string.Empty).Split(';')[0];
+ if (!primary.Equals(selectedMood, StringComparison.OrdinalIgnoreCase)) continue;
+ }
+
+ // Tag filter - must check tags for entry
+ if (selectedTags.Count >0)
+ {
+ var tags = await Db.GetTagsForEntry(e.Id);
+ var tagNames = tags.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+ if (!selectedTags.IsSubsetOf(tagNames)) continue;
+ }
+
+ filtered.Add(e);
+ }
+
+ totalItems = filtered.Count;
+ totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+ // ensure pageIndex in range
+ if (pageIndex <0) pageIndex =0;
+ if (pageIndex >= totalPages && totalPages >0) pageIndex = totalPages -1;
+
+ entries = filtered.Skip(pageIndex * pageSize).Take(pageSize).ToList();
+
+ // Load tags for entries on current page
+ entryTagsMap.Clear();
+ foreach (var e in entries)
+ {
+ var tags = await Db.GetTagsForEntry(e.Id);
+ entryTagsMap[e.Id] = tags.Select(t => t.Name).ToList();
+ }
+
+ isLoading = false;
+ }
+
+ DateTime? TryParseDate(string s)
+ {
+ if (string.IsNullOrWhiteSpace(s)) return null;
+ if (DateTime.TryParse(s, out var dt)) return dt.Date;
+ return null;
+ }
+
+ void ApplyFilters()
+ {
+ pageIndex =0;
+ _ = LoadPage();
+ }
+
+ void ClearFilters()
+ {
+ searchText = string.Empty;
+ dateFromString = string.Empty;
+ dateToString = string.Empty;
+ selectedMood = string.Empty;
+ selectedTags.Clear();
+ pageIndex =0;
+ _ = LoadPage();
+ }
+
+ void OnDateFromChanged(ChangeEventArgs e)
+ {
+ dateFromString = e?.Value?.ToString() ?? string.Empty;
+ }
+
+ void OnDateToChanged(ChangeEventArgs e)
+ {
+ dateToString = e?.Value?.ToString() ?? string.Empty;
+ }
+
+ void ToggleTagSelection(string tagName, ChangeEventArgs e)
+ {
+ bool isChecked = false;
+ if (e?.Value is bool b) isChecked = b;
+ else if (e?.Value is string s) isChecked = s.Equals("on", StringComparison.OrdinalIgnoreCase) || s.Equals("true", StringComparison.OrdinalIgnoreCase);
+
+ if (isChecked) selectedTags.Add(tagName);
+ else selectedTags.Remove(tagName);
+ }
+
+ async Task NextPage()
+ {
+ if (pageIndex < totalPages -1)
+ {
+ pageIndex++;
+ await LoadPage();
+ }
+ }
+
+ async Task PreviousPage()
+ {
+ if (pageIndex >0)
+ {
+ pageIndex--;
+ await LoadPage();
+ }
+ }
+
+ void OpenEntry(DateTime date)
+ {
+ var qs = date.ToString("yyyy-MM-dd");
+ Nav.NavigateTo($"/journals?date={qs}");
+ }
+}

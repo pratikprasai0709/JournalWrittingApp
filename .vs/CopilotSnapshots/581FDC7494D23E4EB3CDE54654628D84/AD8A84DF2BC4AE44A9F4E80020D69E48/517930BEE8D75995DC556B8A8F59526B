@@ -1,0 +1,95 @@
+﻿@page "/calendar"
+
+@using JournalApp.Models
+@using JournalApp.Services
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<h3>Calendar</h3>
+
+<div style="display:flex; flex-wrap:wrap; max-width:350px;">
+    @for (int day = 1; day <= daysInMonth; day++)
+    {
+        var date = new DateTime(currentYear, currentMonth, day);
+        bool hasEntry = entriesThisMonth.Any(e => e.EntryDate.Date == date.Date);
+        bool isToday = date.Date == DateTime.Today;
+
+        <button style="@GetCalendarButtonStyle(isToday, hasEntry)"
+                @onclick="() => DateClicked(date)">
+            @day
+        </button>
+    }
+</div>
+
+<div style="margin-top:5px;">
+    <button @onclick="PreviousMonth">Previous Month</button>
+    <button @onclick="NextMonth">Next Month</button>
+</div>
+
+@code {
+    [Parameter] public EventCallback<DateTime> OnDateSelected { get; set; } // event to parent
+
+    int currentMonth = DateTime.Today.Month;
+    int currentYear = DateTime.Today.Year;
+    int daysInMonth => DateTime.DaysInMonth(currentYear, currentMonth);
+
+    List<JournalEntry> entriesThisMonth = new List<JournalEntry>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEntriesForMonth(currentYear, currentMonth);
+    }
+
+    async Task LoadEntriesForMonth(int year, int month)
+    {
+        var allEntries = await Db.GetEntriesAsync();
+        entriesThisMonth = allEntries
+            .Where(e => e.EntryDate.Year == year && e.EntryDate.Month == month)
+            .ToList();
+    }
+
+    async Task PreviousMonth()
+    {
+        currentMonth--;
+        if (currentMonth < 1)
+        {
+            currentMonth = 12;
+            currentYear--;
+        }
+        await LoadEntriesForMonth(currentYear, currentMonth);
+    }
+
+    async Task NextMonth()
+    {
+        currentMonth++;
+        if (currentMonth > 12)
+        {
+            currentMonth = 1;
+            currentYear++;
+        }
+        await LoadEntriesForMonth(currentYear, currentMonth);
+    }
+
+    string GetCalendarButtonStyle(bool isToday, bool hasEntry)
+    {
+        string style = "width:40px;height:40px;margin:2px;";
+        if (isToday) style += "border:2px solid green;";
+        if (hasEntry) style += "background-color:#6a5acd;color:white;";
+        return style;
+    }
+
+    async Task DateClicked(DateTime date)
+    {
+        // If parent embedded this component, notify it and do not navigate
+        if (OnDateSelected.HasDelegate)
+        {
+            await OnDateSelected.InvokeAsync(date);
+            return;
+        }
+
+        // Otherwise navigate to journals page with date query so the Journals page loads that entry
+        var qs = date.ToString("yyyy-MM-dd");
+        Nav.NavigateTo($"/journals?date={qs}");
+    }
+}
+

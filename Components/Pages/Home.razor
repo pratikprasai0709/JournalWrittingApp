@@ -1,0 +1,270 @@
+﻿@page "/"
+@using JournalApp.Services
+@using JournalApp.Models
+@inject NavigationManager Nav
+@inject JournalDatabase Db
+
+<div class="dashboard-container animate-fade-in">
+    <div class="welcome-section">
+        <h1>Hello, <span class="highlight">Friend</span></h1>
+        <p class="subtitle">Your story continues today.</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-item">
+            <span class="stat-label">Entries</span>
+            <span class="stat-value">@(isLoading ? "..." : stats.TotalEntries.ToString())</span>
+        </div>
+
+        <div class="stat-item">
+            <span class="stat-label">Streak</span>
+            <div class="streak-val">
+                <span class="stat-value">@(isLoading ? "..." : stats.CurrentStreak.ToString())</span>
+                <span class="stat-sub">Best: @stats.LongestStreak</span>
+            </div>
+        </div>
+        
+        <div class="stat-item">
+            <span class="stat-label">Top Mood</span>
+            <span class="stat-value">@(isLoading ? "..." : stats.TopMood ?? "None")</span>
+        </div>
+    </div>
+
+    <div class="main-content-grid">
+        <!-- Quick Actions -->
+        <div class="section-card">
+            <h3>Quick Actions</h3>
+            <div class="action-grid">
+                <button class="action-btn-minimal primary" @onclick='() => Nav.NavigateTo("journals")'>
+                    Write Entry
+                </button>
+                <button class="action-btn-minimal" @onclick='() => Nav.NavigateTo("calendar")'>
+                    Calendar
+                </button>
+                <button class="action-btn-minimal" @onclick='() => Nav.NavigateTo("JournalList")'>
+                    History
+                </button>
+            </div>
+        </div>
+
+        @if (!isLoading && analytics != null)
+        {
+            <!-- Mood Trends -->
+            <div class="section-card">
+                <h3>Vibe</h3>
+                <div class="mood-list">
+                    @foreach (var mood in analytics.MoodDistribution.OrderByDescending(x => x.Value).Take(3))
+                    {
+                        var percentage = (double)mood.Value / analytics.MoodDistribution.Values.Sum() * 100;
+                        <div class="mood-row">
+                            <span class="mood-name">@mood.Key</span>
+                            <div class="mood-track">
+                                <div class="mood-bar" style="width: @percentage%"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Writing Activity -->
+            <div class="section-card full-width">
+                <h3>Writing Trend</h3>
+                <div class="activity-chart">
+                    @foreach (var days in analytics.WordCountTrend)
+                    {
+                        var max = analytics.WordCountTrend.Max(x => x.Count);
+                        var height = max > 0 ? (double)days.Count / max * 100 : 0;
+                        <div class="chart-col">
+                            <div class="chart-bar" style="height: @(Math.Max(height, 4))%" title="@days.Date.ToShortDateString()"></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .dashboard-container {
+        padding: 40px 0;
+    }
+
+    .welcome-section {
+        margin-bottom: 48px;
+    }
+
+    .welcome-section h1 {
+        font-size: 2.5rem;
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+
+    .highlight {
+        color: var(--primary-color);
+    }
+
+    .subtitle {
+        font-size: 1.1rem;
+        margin-top: 8px;
+    }
+
+    /* Stats */
+    .stats-row {
+        display: flex;
+        gap: 48px;
+        margin-bottom: 64px;
+        flex-wrap: wrap;
+    }
+
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+    
+    .streak-val {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+    
+    .stat-sub {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+
+    /* Actions */
+    .section-card {
+        margin-bottom: 48px;
+    }
+
+    .section-card h3 {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-secondary);
+        margin-bottom: 24px;
+    }
+
+    .action-grid {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .action-btn-minimal {
+        padding: 10px 20px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .action-btn-minimal.primary {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    .action-btn-minimal:hover {
+        background: var(--bg-secondary);
+        border-color: var(--text-secondary);
+    }
+
+    .action-btn-minimal.primary:hover {
+        opacity: 0.9;
+    }
+
+    /* Moods */
+    .mood-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 300px;
+    }
+
+    .mood-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .mood-name {
+        width: 80px;
+        font-size: 0.9rem;
+    }
+
+    .mood-track {
+        flex: 1;
+        height: 6px;
+        background: var(--bg-secondary);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .mood-bar {
+        height: 100%;
+        background: var(--primary-color);
+        border-radius: 3px;
+    }
+
+    /* Chart */
+    .activity-chart {
+        display: flex;
+        align-items: flex-end;
+        height: 100px;
+        gap: 4px;
+    }
+
+    .chart-col {
+        flex: 1;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+    }
+
+    .chart-bar {
+        width: 100%;
+        background: var(--primary-color);
+        opacity: 0.2;
+        border-radius: 2px 2px 0 0;
+        transition: opacity 0.2s;
+    }
+
+    .chart-bar:hover {
+        opacity: 0.8;
+    }
+
+    @@media (max-width: 768px) {
+        .welcome-section h1 { font-size: 2rem; }
+        .stats-row { gap: 24px; }
+    }
+</style>
+
+@code {
+    bool isLoading = true;
+    JournalStats stats = new JournalStats();
+    JournalAnalytics analytics;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Add a small delay for smooth transition feeling
+        await Task.Delay(300);
+        
+        // Fetch both stats and analytics
+        stats = await Db.GetJournalStatsAsync();
+        analytics = await Db.GetAnalyticsAsync();
+        
+        isLoading = false;
+    }
+}

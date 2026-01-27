@@ -1,0 +1,89 @@
+﻿@page "/entries"
+@using JournalApp.Models
+@using JournalApp.Services
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<h3>Journal Entries</h3>
+
+@if (entries == null)
+{
+ <p>Loading...</p>
+}
+else if (entries.Count ==0)
+{
+ <p>No entries yet.</p>
+}
+else
+{
+ <div>
+ @foreach (var e in entries)
+ {
+ <div style="border-bottom:1px solid #ddd; padding:8px0;">
+ <div style="display:flex; justify-content:space-between; align-items:center;">
+ <div>
+ <b>@e.EntryDate.ToString("yyyy-MM-dd")</b>
+ <div>@e.Title</div>
+ </div>
+ <div>
+ <button @onclick="() => OpenEntry(e.EntryDate)">Open</button>
+ </div>
+ </div>
+ </div>
+ }
+ </div>
+
+ <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+ <button @onclick="PreviousPage" disabled="@(pageIndex ==0)">Previous</button>
+ <div>Page @(pageIndex +1) of @Math.Max(totalPages,1)</div>
+ <button @onclick="NextPage" disabled="@(pageIndex >= Math.Max(totalPages -1,0))">Next</button>
+ </div>
+}
+
+@code {
+ List<JournalEntry> entries;
+ int pageSize =5;
+ int pageIndex =0; // zero-based
+ int totalItems =0;
+ int totalPages =0;
+
+ protected override async Task OnInitializedAsync()
+ {
+ await LoadPage();
+ }
+
+ async Task LoadPage()
+ {
+ totalItems = await Db.GetEntriesCountAsync();
+ totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+ // ensure pageIndex in range
+ if (pageIndex <0) pageIndex =0;
+ if (pageIndex >= totalPages && totalPages >0) pageIndex = totalPages -1;
+
+ entries = await Db.GetEntriesPageAsync(pageIndex, pageSize);
+ }
+
+ async Task NextPage()
+ {
+ if (pageIndex < totalPages -1)
+ {
+ pageIndex++;
+ await LoadPage();
+ }
+ }
+
+ async Task PreviousPage()
+ {
+ if (pageIndex >0)
+ {
+ pageIndex--;
+ await LoadPage();
+ }
+ }
+
+ void OpenEntry(DateTime date)
+ {
+ var qs = date.ToString("yyyy-MM-dd");
+ Nav.NavigateTo($"/journals?date={qs}");
+ }
+}

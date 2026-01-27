@@ -1,0 +1,244 @@
+﻿@page "/calendar"
+
+@using JournalApp.Models
+@using JournalApp.Services
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<div class="calendar-view animate-fade-in">
+    <header class="calendar-header">
+        <div class="month-context">
+            <h2>@currentMonthName @currentYear</h2>
+        </div>
+        <div class="nav-minimal">
+            <button @onclick="PreviousMonth">‹</button>
+            <button @onclick="NextMonth">›</button>
+        </div>
+    </header>
+
+    <div class="calendar-grid">
+        <div class="weekday">S</div>
+        <div class="weekday">M</div>
+        <div class="weekday">T</div>
+        <div class="weekday">W</div>
+        <div class="weekday">T</div>
+        <div class="weekday">F</div>
+        <div class="weekday">S</div>
+
+        @for (int i = 0; i < startDayOfWeek; i++)
+        {
+            <div class="day-cell pad"></div>
+        }
+
+        @for (int day = 1; day <= daysInMonth; day++)
+        {
+            var date = new DateTime(currentYear, currentMonth, day);
+            bool hasEntry = entriesThisMonth.Any(e => e.EntryDate.Date == date.Date);
+            bool isToday = date.Date == DateTime.Today;
+            bool isSelected = date.Date == selectedDate.Date;
+
+            <div class="day-cell @(isToday ? "today" : "") @(hasEntry ? "has-data" : "") @(isSelected ? "active" : "")"
+                 @onclick="() => SelectDate(date)">
+                <span class="num">@day</span>
+                @if (hasEntry && !isSelected)
+                {
+                    <span class="dot"></span>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Selection Summary -->
+    <div class="entry-summary-minimal">
+        <div class="selection-info">
+            <span class="date">@selectedDate.ToString("MMMM dd")</span>
+            @if (selectedEntry != null)
+            {
+                <span class="title">"@selectedEntry.Title"</span>
+            }
+            else
+            {
+                <span class="empty">No entries found</span>
+            }
+        </div>
+        <button class="minimal-btn-primary" @onclick="GoToEntry">
+            @(selectedEntry != null ? "Edit" : "Write")
+        </button>
+    </div>
+</div>
+
+<style>
+    .calendar-view {
+        max-width: 400px;
+        margin: 0 auto;
+        padding: 20px 0;
+    }
+
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+    }
+
+    .calendar-header h2 { font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; }
+
+    .nav-minimal { display: flex; gap: 8px; }
+    .nav-minimal button {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: var(--text-primary);
+        transition: background 0.2s;
+    }
+    .nav-minimal button:hover { background: var(--bg-secondary); }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        margin-bottom: 32px;
+    }
+
+    .weekday {
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        padding-bottom: 12px;
+    }
+
+    .day-cell {
+        aspect-ratio: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: ALL 0.2s;
+        position: relative;
+    }
+
+    .day-cell.pad { cursor: default; }
+    .day-cell:hover:not(.pad) { background: var(--bg-secondary); }
+
+    .day-cell.today .num { color: var(--primary-color); font-weight: 700; }
+    .day-cell.active { background: var(--primary-color); color: white; }
+    .day-cell.active .num { font-weight: 600; }
+
+    .num { font-size: 0.95rem; }
+
+    .dot {
+        width: 4px;
+        height: 4px;
+        background: var(--primary-color);
+        border-radius: 50%;
+        position: absolute;
+        bottom: 8px;
+    }
+
+    .entry-summary-minimal {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 24px;
+        background: var(--bg-secondary);
+        border-radius: 12px;
+    }
+
+    .selection-info { display: flex; flex-direction: column; gap: 4px; }
+    .selection-info .date { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
+    .selection-info .title { font-size: 1rem; font-weight: 500; }
+    .selection-info .empty { font-size: 0.9rem; color: var(--text-secondary); font-style: italic; }
+
+    .minimal-btn-primary {
+        padding: 8px 20px;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+</style>
+
+@code {
+    [Parameter] public EventCallback<DateTime> OnDateSelected { get; set; }
+
+    int currentMonth = DateTime.Today.Month;
+    int currentYear = DateTime.Today.Year;
+    string currentMonthName => new DateTime(currentYear, currentMonth, 1).ToString("MMMM");
+    int daysInMonth => DateTime.DaysInMonth(currentYear, currentMonth);
+    // 0 = Sunday, 1 = Monday. DayOfWeek returns Sunday=0.
+    int startDayOfWeek => (int)new DateTime(currentYear, currentMonth, 1).DayOfWeek;
+
+    List<JournalEntry> entriesThisMonth = new List<JournalEntry>();
+    DateTime selectedDate = DateTime.Today;
+    JournalEntry selectedEntry;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEntriesForMonth(currentYear, currentMonth);
+        await LoadSelectedEntry();
+    }
+
+    async Task LoadEntriesForMonth(int year, int month)
+    {
+        var allEntries = await Db.GetEntriesAsync();
+        entriesThisMonth = allEntries
+            .Where(e => e.EntryDate.Year == year && e.EntryDate.Month == month)
+            .ToList();
+    }
+    
+    async Task LoadSelectedEntry()
+    {
+        selectedEntry = await Db.GetEntryByDateAsync(selectedDate);
+    }
+
+    async Task PreviousMonth()
+    {
+        currentMonth--;
+        if (currentMonth < 1)
+        {
+            currentMonth = 12;
+            currentYear--;
+        }
+        await LoadEntriesForMonth(currentYear, currentMonth);
+    }
+
+    async Task NextMonth()
+    {
+        currentMonth++;
+        if (currentMonth > 12)
+        {
+            currentMonth = 1;
+            currentYear++;
+        }
+        await LoadEntriesForMonth(currentYear, currentMonth);
+    }
+    
+    async Task SelectDate(DateTime date)
+    {
+        selectedDate = date;
+        await LoadSelectedEntry();
+        if (OnDateSelected.HasDelegate)
+        {
+            await OnDateSelected.InvokeAsync(date);
+        }
+    }
+
+    void GoToEntry()
+    {
+        Nav.NavigateTo($"/journals?date={selectedDate:yyyy-MM-dd}");
+    }
+}
+

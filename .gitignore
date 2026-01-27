@@ -1,0 +1,99 @@
+# ================================
+# OS files
+# ================================
+.DS_Store
+Thumbs.db
+
+# ================================
+# User-specific files
+# ================================
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# VS Code
+.vscode/
+
+# ================================
+# Build results
+# ================================
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+
+# ================================
+# .NET
+# ================================
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ================================
+# MAUI / Mobile
+# ================================
+**/platforms/**/bin/
+**/platforms/**/obj/
+
+# Android
+*.apk
+*.aab
+*.keystore
+
+# iOS / MacCatalyst
+*.ipa
+*.app
+*.dSYM
+*.xcarchive
+
+# ================================
+# Blazor / Web
+# ================================
+wwwroot/_framework/
+wwwroot/_content/
+
+# ================================
+# NuGet
+# ================================
+*.nupkg
+*.snupkg
+.nuget/
+
+# ================================
+# Logs
+# ================================
+*.log
+
+# ================================
+# Database / local data
+# ================================
+*.db
+*.db-shm
+*.db-wal
+
+# ================================
+# Secrets
+# ================================
+appsettings.Development.json
+secrets.json
+
+# ================================
+# Publish
+# ================================
+publish/
+
+# ================================
+# Temporary files
+# ================================
+*.tmp
+*.temp

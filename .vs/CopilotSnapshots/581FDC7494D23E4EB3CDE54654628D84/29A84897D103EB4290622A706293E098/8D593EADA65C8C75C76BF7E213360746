@@ -1,0 +1,45 @@
+﻿@page "/entries"
+@using System
+@using System.Collections.Generic
+@using JournalApp.Models
+
+<h3>Journal Entries</h3>
+
+@if (entries == null)
+{
+ <p>Loading...</p>
+}
+else if (entries.Count ==0)
+{
+ <p>No entries yet.</p>
+}
+else
+{
+ <ul>
+ @foreach (var e in entries)
+ {
+ <li style="margin-bottom:8px;">
+ <strong>@e.EntryDate.ToString("yyyy-MM-dd")</strong> — @e.Title
+ <button style="margin-left:8px;" @onclick="() => OpenEntry(e.EntryDate)">Open</button>
+ </li>
+ }
+ </ul>
+}
+
+@code {
+ [Inject] JournalDatabase Db { get; set; }
+ [Inject] Microsoft.AspNetCore.Components.NavigationManager Nav { get; set; }
+
+ List<JournalEntry> entries;
+
+ protected override async Task OnInitializedAsync()
+ {
+ entries = await Db.GetEntriesAsync();
+ }
+
+ void OpenEntry(DateTime date)
+ {
+ var qs = date.ToString("yyyy-MM-dd");
+ Nav.NavigateTo($"/journals?date={qs}");
+ }
+}

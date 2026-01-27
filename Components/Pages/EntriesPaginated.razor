@@ -1,0 +1,279 @@
+@page "/JournalList"
+@using JournalApp.Models
+@using JournalApp.Services
+@inject JournalDatabase Db
+@inject NavigationManager Navigation
+
+<div class="history-view animate-fade-in">
+    <header class="history-header">
+        <h1>JournalList</h1>
+        <p class="subtitle">Looking back at your story.</p>
+    </header>
+
+    <!-- Unified Filter Bar -->
+    <div class="filter-bar-minimal">
+        <div class="search-box">
+            <input type="text" placeholder="Search..." @bind="searchText" @bind:event="oninput" @bind:after="ApplyFilter" />
+        </div>
+        <select @bind="selectedMood" @bind:after="ApplyFilter">
+            <option value="">Any Vibe</option>
+            @foreach (var mood in moods) { <option value="@mood">@mood</option> }
+        </select>
+        <select @bind="selectedTag" @bind:after="ApplyFilter">
+            <option value="">Any Tag</option>
+            @foreach (var tag in allTags) { <option value="@tag">@tag</option> }
+        </select>
+    </div>
+
+    <!-- Minimal Journal List -->
+    @if (pagedEntries.Any())
+    {
+        <div class="entries-list">
+            @foreach (var e in pagedEntries)
+            {
+                <div class="entry-item-minimal" @onclick="() => OpenEntry(e.EntryDate)">
+                    <div class="entry-meta">
+                        <span class="date">@e.EntryDate.ToString("MMM dd")</span>
+                        <span class="day">@e.EntryDate.ToString("dddd")</span>
+                    </div>
+                    
+                    <div class="entry-content">
+                        <h3 class="title">@(string.IsNullOrWhiteSpace(e.Title) ? "Untitled" : e.Title)</h3>
+                        <p class="preview">@(Truncate(e.Content, 100))</p>
+                    </div>
+
+                    <div class="entry-indicators">
+                        @if (!string.IsNullOrEmpty(e.Moods))
+                        {
+                            <span class="mood-dot" title="@e.Moods.Split(';')[0]"></span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="pagination-minimal">
+            <button @onclick="PrevPage" disabled="@(_currentPage == 1)">‹</button>
+            <span class="page-count">@_currentPage / @_totalPages</span>
+            <button @onclick="NextPage" disabled="@(_currentPage == _totalPages)">›</button>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state-minimal">
+            <p>No entries found.</p>
+            <button class="btn-link-minimal" @onclick='() => Navigation.NavigateTo("journals")'>Write something new</button>
+        </div>
+    }
+</div>
+
+<style>
+    .history-view {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 40px 0;
+    }
+
+    .history-header { margin-bottom: 48px; }
+    .history-header h1 { font-size: 2.5rem; margin: 0; letter-spacing: -0.02em; }
+    .history-header .subtitle { font-size: 1.1rem; margin-top: 8px; }
+
+    .filter-bar-minimal {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 48px;
+        flex-wrap: wrap;
+    }
+
+    .search-box { flex: 2; min-width: 200px; }
+    .search-box input { width: 100%; }
+
+    .filter-bar-minimal select {
+        flex: 1;
+        min-width: 120px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+
+    .entries-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        border-top: 1px solid var(--border-color);
+        margin-bottom: 32px;
+    }
+
+    .entry-item-minimal {
+        display: flex;
+        padding: 24px 0;
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: background 0.2s;
+        gap: 32px;
+        align-items: flex-start;
+    }
+    
+    .entry-item-minimal:hover { background: var(--bg-secondary); }
+
+    .entry-meta { display: flex; flex-direction: column; min-width: 80px; }
+    .entry-meta .date { font-weight: 700; font-size: 1rem; color: var(--primary-color); }
+    .entry-meta .day { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .entry-content { flex: 1; }
+    .entry-content .title { font-size: 1.25rem; margin: 0 0 4px 0; font-weight: 600; }
+    .entry-content .preview { font-size: 0.95rem; color: var(--text-secondary); margin: 0; line-height: 1.5; }
+
+    .entry-indicators { display: flex; align-items: center; padding-top: 8px; }
+    .mood-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary-color); opacity: 0.6; }
+
+    .pagination-minimal {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 24px;
+        padding-top: 16px;
+    }
+
+    .pagination-minimal button {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 1.25rem;
+    }
+    .pagination-minimal button:disabled { opacity: 0.3; cursor: default; }
+
+    .page-count { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+
+    .empty-state-minimal { text-align: center; padding: 64px 0; color: var(--text-secondary); }
+    .btn-link-minimal { background: none; border: none; color: var(--primary-color); cursor: pointer; font-weight: 600; }
+
+    @@media (max-width: 600px) {
+        .entry-item-minimal { gap: 16px; }
+        .entry-meta { min-width: 60px; }
+    }
+</style>
+
+@code {
+    // --- Data ---
+    List<JournalEntry> allEntries = new List<JournalEntry>();
+    List<JournalEntry> filteredEntries = new List<JournalEntry>();
+    List<JournalEntry> pagedEntries = new List<JournalEntry>();
+
+    List<string> moods = new List<string> { "Happy", "Sad", "Angry", "Excited", "Calm", "Tired", "Stressed", "Motivated", "Relaxed" };
+    List<string> allTags = new List<string>();
+
+    string searchText = "";
+    string selectedMood = "";
+    string selectedTag = "";
+
+    int _currentPage = 1;
+    int _pageSize = 8; // Increased page size for grid
+    int _totalPages = 1;
+
+    // --- Initialization ---
+    protected override async Task OnInitializedAsync()
+    {
+        allEntries = await Db.GetEntriesAsync();
+
+        // Populate tags for each entry
+        foreach (var entry in allEntries)
+        {
+            await Db.PopulateTagsAsync(entry);
+        }
+
+        // Load all tags for filter dropdown
+        var tags = await Db.GetAllTagsAsync();
+        allTags = tags.Select(t => t.Name).ToList();
+
+        ApplyFilter();
+    }
+    
+    // Separate event for search input to handle binding correctly
+    
+
+    // --- Filtering and Pagination ---
+    void ApplyFilter()
+    {
+        filteredEntries = allEntries;
+
+        // Search filter
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            filteredEntries = filteredEntries
+                .Where(e => (e.Title != null && e.Title.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                            (e.Content != null && e.Content.Contains(searchText, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+        }
+
+        // Mood filter
+        if (!string.IsNullOrWhiteSpace(selectedMood))
+        {
+            filteredEntries = filteredEntries
+                .Where(e => !string.IsNullOrEmpty(e.Moods) && e.Moods.Contains(selectedMood))
+                .ToList();
+        }
+
+        // Tag filter
+        if (!string.IsNullOrWhiteSpace(selectedTag))
+        {
+            filteredEntries = filteredEntries
+                .Where(e => e.Tags != null && e.Tags.Any(t => t.Name == selectedTag))
+                .ToList();
+        }
+
+        // Pagination
+        _totalPages = (int)Math.Ceiling(filteredEntries.Count / (double)_pageSize);
+        _totalPages = _totalPages == 0 ? 1 : _totalPages;
+        _currentPage = 1; // Always reset to page 1 on filter change
+
+        UpdatePage();
+    }
+
+    void UpdatePage()
+    {
+        pagedEntries = filteredEntries
+            .Skip((_currentPage - 1) * _pageSize)
+            .Take(_pageSize)
+            .ToList();
+    }
+
+    void PrevPage()
+    {
+        if (_currentPage > 1)
+        {
+            _currentPage--;
+            UpdatePage(); // Just update page slice
+        }
+    }
+
+    void NextPage()
+    {
+        if (_currentPage < _totalPages)
+        {
+            _currentPage++;
+            UpdatePage(); // Just update page slice
+        }
+    }
+
+    void OpenEntry(DateTime date)
+    {
+        Navigation.NavigateTo($"/journals?date={date:yyyy-MM-dd}");
+    }
+
+    // Helper to truncate text
+    string Truncate(string value, int maxChars)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        return value.Length <= maxChars ? value : value.Substring(0, maxChars) + "...";
+    }
+}
+
+
+

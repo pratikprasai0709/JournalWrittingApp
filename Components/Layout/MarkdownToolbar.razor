@@ -1,0 +1,67 @@
+@inject IJSRuntime JSRuntime
+
+<div class="markdown-toolbar">
+    <button type="button" title="Bold" @onclick='() => WrapSelection("**", "**")' class="tool-btn"><b>B</b></button>
+    <button type="button" title="Italic" @onclick='() => WrapSelection("_", "_")' class="tool-btn"><i>I</i></button>
+    <button type="button" title="Heading 1" @onclick='() => WrapSelection("# ", "")' class="tool-btn">H1</button>
+    <button type="button" title="Heading 2" @onclick='() => WrapSelection("## ", "")' class="tool-btn">H2</button>
+    <button type="button" title="Heading 3" @onclick='() => WrapSelection("### ", "")' class="tool-btn">H3</button>
+    <div class="separator"></div>
+    <button type="button" title="Bullet List" @onclick='() => WrapSelection("- ", "")' class="tool-btn">• List</button>
+    <button type="button" title="Link" @onclick='() => WrapSelection("[", "](url)")' class="tool-btn">🔗 Link</button>
+</div>
+
+<style>
+    .markdown-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 12px;
+        padding: 6px;
+        background: var(--bg-secondary);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+    }
+
+    .tool-btn {
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: inherit;
+    }
+
+    .tool-btn:hover {
+        background: var(--bg-body);
+        color: var(--primary-color);
+        transform: translateY(-1px);
+    }
+
+    .separator {
+        width: 1px;
+        height: 16px;
+        background: var(--border-color);
+        margin: 0 4px;
+    }
+</style>
+
+@code {
+    [Parameter] public ElementReference TargetElement { get; set; }
+    [Parameter] public EventCallback<string> OnContentChanged { get; set; }
+
+    private async Task WrapSelection(string before, string after)
+    {
+        var newValue = await JSRuntime.InvokeAsync<string>("editorJs.insertText", TargetElement, before, after);
+        if (OnContentChanged.HasDelegate)
+        {
+            await OnContentChanged.InvokeAsync(newValue);
+        }
+    }
+}

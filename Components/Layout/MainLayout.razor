@@ -1,0 +1,72 @@
+﻿@inherits LayoutComponentBase
+@using JournalApp.Services
+@inject JournalThemeService ThemeService
+@inject JournalSecurityService Security
+@implements IDisposable
+
+<div class="app-container @ThemeService.CurrentTheme">
+    @if (!Security.IsAuthenticated)
+    {
+        <LockScreen />
+    }
+    
+    @if (Security.IsAuthenticated) 
+    {
+        <nav class="app-nav">
+            <div class="nav-content">
+                <NavLink class="nav-item" href="" Match="NavLinkMatch.All">
+                    
+                    <span class="label">Home</span>
+                </NavLink>
+                <NavLink class="nav-item" href="journals">
+                    
+                    <span class="label">Write</span>
+                </NavLink>
+                <NavLink class="nav-item" href="calendar">
+                    
+                    <span class="label">Calendar</span>
+                </NavLink>
+                <NavLink class="nav-item" href="JournalList">
+                    
+                    <span class="label">JournalList</span>
+                </NavLink>
+                <NavLink class="nav-item" href="settings">
+                    
+                    <span class="label">Settings</span>
+                </NavLink>
+                
+                <button class="nav-item theme-toggle" @onclick="ToggleTheme">
+                    <span class="icon">@(IsDark ? "☀️" : "🌙")</span>
+                    <span class="label">@(IsDark ? "Light Mode" : "Dark Mode")</span>
+                </button>
+            </div>
+        </nav>
+    }
+
+    <main class="content @(Security.IsAuthenticated ? "" : "blur-content")">
+        @Body
+    </main>
+</div>
+
+@code {
+    bool IsDark => ThemeService.CurrentTheme == "dark-theme";
+
+    protected override void OnInitialized()
+    {
+        ThemeService.OnChange += StateHasChanged;
+        Security.OnAuthenticationStateChanged += StateHasChanged;
+    }
+
+    void ToggleTheme()
+    {
+        var newTheme = IsDark ? "light-theme" : "dark-theme";
+        ThemeService.SetTheme(newTheme);
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnChange -= StateHasChanged;
+        Security.OnAuthenticationStateChanged -= StateHasChanged;
+    }
+}
+

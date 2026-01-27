@@ -1,0 +1,131 @@
+﻿using SQLite;
+using JournalApp.Models;
+
+namespace JournalApp.Services
+{
+    public class JournalDatabase
+    {
+        private readonly SQLiteAsyncConnection _database;
+
+        public JournalDatabase()
+        {
+            var dbPath = Path.Combine(
+                FileSystem.AppDataDirectory,
+                "journal.db");
+
+            _database = new SQLiteAsyncConnection(dbPath);
+
+            // Create tables
+            _database.CreateTableAsync<JournalEntry>().Wait();
+            _database.CreateTableAsync<Tag>().Wait();
+            _database.CreateTableAsync<EntryTag>().Wait();
+        }
+
+        // -------------------- JOURNAL ENTRY METHODS --------------------
+
+        // Get all journal entries (newest first)
+        public Task<List<JournalEntry>> GetEntriesAsync()
+        {
+            return _database.Table<JournalEntry>()
+                            .OrderByDescending(e => e.EntryDate)
+                            .ToListAsync();
+        }
+
+        // Get journal entry by specific date
+        public Task<JournalEntry> GetEntryByDateAsync(DateTime date)
+        {
+            return _database.Table<JournalEntry>()
+                            .Where(e => e.EntryDate == date.Date)
+                            .FirstOrDefaultAsync();
+        }
+
+        // Get today's entry
+        public Task<JournalEntry> GetTodayEntryAsync()
+        {
+            var today = DateTime.Today;
+            return _database.Table<JournalEntry>()
+                            .Where(e => e.EntryDate == today)
+                            .FirstOrDefaultAsync();
+        }
+
+        // Insert or update entry
+        public Task<int> SaveEntryAsync(JournalEntry entry)
+        {
+            if (entry.Id != 0)
+                return _database.UpdateAsync(entry);
+            else
+                return _database.InsertAsync(entry);
+        }
+
+        // Delete entry
+        public Task<int> DeleteEntryAsync(JournalEntry entry)
+        {
+            return _database.DeleteAsync(entry);
+        }
+
+        // -------------------- TAG METHODS --------------------
+
+        // Add new tag or get existing by name
+        public async Task<Tag> GetOrAddTagAsync(string name)
+        {
+            var tag = await _database.Table<Tag>()
+                                     .Where(t => t.Name == name)
+                                     .FirstOrDefaultAsync();
+
+            if (tag == null)
+            {
+                tag = new Tag { Name = name };
+                await _database.InsertAsync(tag);
+            }
+            return tag;
+        }
+
+        // Assign a tag to a journal entry
+        public async Task AssignTagToEntry(int entryId, int tagId)
+        {
+            var existing = await _database.Table<EntryTag>()
+                                          .Where(et => et.EntryId == entryId && et.TagId == tagId)
+                                          .FirstOrDefaultAsync();
+
+            if (existing == null)
+                await _database.InsertAsync(new EntryTag { EntryId = entryId, TagId = tagId });
+        }
+
+        // Get all tags for a specific entry
+        public async Task<List<Tag>> GetTagsForEntry(int entryId)
+{
+    // Step 1: Get all EntryTag records for this entry
+    var entryTags = await _database.Table<EntryTag>()
+                                   .Where(et => et.EntryId == entryId)
+                                   .ToListAsync();
+
+    // Step 2: Get the corresponding Tag objects
+    var tags = new List<Tag>();
+    foreach (var et in entryTags)
+    {
+        var tag = await _database.Table<Tag>()
+                                 .Where(t => t.Id == et.TagId)
+                                 .FirstOrDefaultAsync();
+        if (tag != null)
+            tags.Add(tag);
+    }
+
+    return tags;
+}
+
+
+        // Optional: Get all tags in DB
+        public Task<List<Tag>> GetAllTagsAsync()
+        {
+            return _database.Table<Tag>().ToListAsync();
+        }
+
+        // Optional: Remove a tag from an entry
+        public Task<int> RemoveTagFromEntry(int entryId, int tagId)
+        {
+            return _database.Table<EntryTag>()
+                            .Where(et => et.EntryId == entryId && et.TagId == tagId)
+                            .DeleteAsync();
+        }
+    }
+}

@@ -1,0 +1,144 @@
+@using JournalApp.Services
+@inject JournalSecurityService Security
+@inject NavigationManager Nav
+
+<div class="lock-screen-view animate-fade-in">
+    <div class="lock-container">
+        <div class="header-minimal">
+            <span class="lock-icon-minimal"></span>
+            <h1>Locked</h1>
+            <p>Enter your PIN to continue</p>
+        </div>
+
+        <div class="pin-entry-container">
+            <input @ref="pinInput"
+                   type="password" 
+                   maxlength="4" 
+                   inputmode="numeric" 
+                   placeholder="••••"
+                   @bind="enteredPin" 
+                   @bind:event="oninput"
+                   @onkeyup="HandleKeyUp"
+                   class="minimal-pin-input" />
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-container">
+                <p class="error-text shake">@errorMessage</p>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .lock-screen-view {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: var(--bg-body);
+        backdrop-filter: blur(20px);
+    }
+
+    .lock-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 320px;
+        gap: 24px;
+    }
+
+    .header-minimal { text-align: center; }
+    .lock-icon-minimal { font-size: 2rem; display: block; margin-bottom: 16px; opacity: 0.8; }
+    .header-minimal h1 { font-size: 2rem; margin: 0; letter-spacing: -0.02em; }
+    .header-minimal p { font-size: 0.95rem; color: var(--text-secondary); margin: 8px 0 0 0; }
+
+    .pin-entry-container {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+    }
+
+    .minimal-pin-input {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid var(--border-color);
+        width: 120px;
+        text-align: center;
+        font-size: 2rem;
+        letter-spacing: 0.5rem;
+        color: var(--text-primary);
+        font-weight: 700;
+        padding-bottom: 4px;
+        transition: border-color 0.2s;
+        border-radius: 0;
+        outline: none;
+    }
+
+    .minimal-pin-input:focus {
+        border-color: var(--primary-color);
+    }
+
+    .error-container { height: 20px; display: flex; align-items: center; }
+    .error-text { color: #e74c3c; font-size: 0.85rem; font-weight: 500; margin: 0; }
+
+    .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+    @@keyframes shake {
+        10%, 90% { transform: translateX(-1px); }
+        20%, 80% { transform: translateX(2px); }
+        30%, 50%, 70% { transform: translateX(-4px); }
+        40%, 60% { transform: translateX(4px); }
+    }
+</style>
+
+@code {
+    private string enteredPin = "";
+    private string errorMessage = "";
+    private ElementReference pinInput;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try 
+            {
+                await pinInput.FocusAsync();
+            }
+            catch { /* Ignore focus errors if any */ }
+        }
+    }
+
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (enteredPin.Length == 4)
+        {
+            ValidatePin();
+        }
+    }
+
+    private async void ValidatePin()
+    {
+        // Small delay for UI feedback
+        await Task.Delay(100);
+
+        if (Security.CheckPin(enteredPin))
+        {
+            // Success - state handled by service event, specific routing if needed
+            errorMessage = "";
+        }
+        else
+        {
+            errorMessage = "Incorrect PIN";
+            enteredPin = "";
+            StateHasChanged();
+            
+            // Re-focus after failed attempt
+            await Task.Delay(100);
+            await pinInput.FocusAsync();
+        }
+    }
+}

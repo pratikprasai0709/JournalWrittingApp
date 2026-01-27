@@ -1,0 +1,265 @@
+﻿@page "/journals"
+@using JournalApp.Models
+@using JournalApp.Services
+@using Markdig
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<h2>Today's Journal</h2>
+
+<Calender OnDateSelected="LoadEntry"></Calender>
+
+@if (entry == null)
+{
+    <p>No entry for this day. Start writing 👇</p>
+}
+else
+{
+    <p><b>Last updated:</b> @entry.UpdatedAt</p>
+}
+
+<!-- Title -->
+<input placeholder="Title" @bind="title" style="width:100%; padding:8px; margin-bottom:10px;" />
+
+<!-- Mood Tracking -->
+<h3>Select Your Mood</h3>
+
+<div>
+    <p><b>Primary Mood (required):</b></p>
+    @foreach (var mood in primaryMoods)
+    {
+        <button style="@GetMoodButtonStyle(mood, selectedPrimaryMood)"
+                @onclick="() => SelectPrimaryMood(mood)">
+            @mood
+        </button>
+    }
+</div>
+
+<div style="margin-top:10px;">
+    <p><b>Secondary Moods (optional, max2):</b></p>
+    @foreach (var mood in secondaryMoods)
+    {
+        <button style="@GetMoodButtonStyle(mood, selectedSecondaryMoods)"
+                @onclick="() => ToggleSecondaryMood(mood)">
+            @mood
+        </button>
+    }
+</div>
+
+<br />
+
+<!-- Tags -->
+<h3>Select Tags</h3>
+<div>
+    @foreach (var tag in predefinedTags)
+    {
+        <button style="@GetTagButtonStyle(tag)" @onclick="() => ToggleTag(tag)">
+            @tag
+        </button>
+    }
+</div>
+
+<br />
+<input placeholder="Add custom tag" @bind="newCustomTag" style="padding:5px; width:200px;" />
+<button @onclick="AddCustomTag">Add Tag</button>
+
+<!-- Markdown Editor -->
+<textarea placeholder="Write your journal here (Markdown supported)..." @bind="content" 
+          @oninput="UpdatePreview" rows="10" style="width:100%; padding:8px;"></textarea>
+
+<br /><br />
+
+<h4>Preview:</h4>
+<div style="padding:8px; border:1px solid #eee; background:#fafafa;">
+    @((MarkupString)renderedContent)
+</div>
+
+<br />
+<button @onclick="SaveEntry">Save</button>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <p style="color:green">@message</p>
+}
+
+@code {
+    // Journal entry
+    JournalEntry entry;
+
+    // Inputs
+    string title = "";
+    string content = "";
+    string renderedContent = "";
+    string message = "";
+
+    // Moods
+    string[] primaryMoods = { "Happy", "Sad", "Angry", "Excited", "Calm" };
+    string[] secondaryMoods = { "Tired", "Stressed", "Motivated", "Relaxed" };
+    string selectedPrimaryMood = "";
+    List<string> selectedSecondaryMoods = new List<string>();
+
+    // Tags
+    List<string> predefinedTags = new List<string> { "Work", "Personal", "Fitness", "Study", "Travel" };
+    List<string> selectedTags = new List<string>();
+    string newCustomTag = "";
+
+    // Track which date is currently selected in the calendar
+    DateTime selectedDate = DateTime.Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Parse ?date=yyyy-MM-dd from the current URI without external helpers
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var dateStr = GetQueryParam(uri, "date");
+        if (!string.IsNullOrEmpty(dateStr) && DateTime.TryParse(dateStr, out var parsed))
+            selectedDate = parsed.Date;
+        else
+            selectedDate = DateTime.Today;
+
+        // Load entry for selected date
+        await LoadEntry(selectedDate);
+    }
+
+    // Load entry by date
+    async Task LoadEntry(DateTime date)
+    {
+        selectedDate = date;
+        entry = await Db.GetEntryByDateAsync(date);
+
+        if (entry != null)
+        {
+            title = entry.Title;
+            content = entry.Content;
+
+            if (!string.IsNullOrEmpty(entry.Moods))
+            {
+                var moods = entry.Moods.Split(';');
+                selectedPrimaryMood = moods[0];
+                selectedSecondaryMoods = moods.Length >1 ? moods[1].Split(',').ToList() : new List<string>();
+            }
+
+            // Load tags
+            var tags = await Db.GetTagsForEntry(entry.Id);
+            selectedTags = tags.Select(t => t.Name).ToList();
+        }
+        else
+        {
+            title = "";
+            content = "";
+            selectedPrimaryMood = "";
+            selectedSecondaryMoods.Clear();
+            selectedTags.Clear();
+            entry = null;
+        }
+
+        UpdatePreview();
+    }
+
+    // Save entry with moods and tags
+    async Task SaveEntry()
+    {
+        if (string.IsNullOrEmpty(selectedPrimaryMood))
+        {
+            message = "Please select a primary mood!";
+            return;
+        }
+
+        if (entry == null)
+        {
+            entry = new JournalEntry
+            {
+                EntryDate = selectedDate,
+                CreatedAt = DateTime.Now
+            };
+        }
+
+        entry.Title = title;
+        entry.Content = content;
+        entry.UpdatedAt = DateTime.Now;
+        entry.Moods = selectedPrimaryMood + ";" + string.Join(",", selectedSecondaryMoods);
+
+        // Save entry first
+        await Db.SaveEntryAsync(entry);
+
+        // Remove old tags
+        var oldTags = await Db.GetTagsForEntry(entry.Id);
+        foreach (var t in oldTags)
+        {
+            await Db.RemoveTagFromEntry(entry.Id, t.Id);
+        }
+
+        // Save selected tags
+        foreach (var tagName in selectedTags)
+        {
+            var tag = await Db.GetOrAddTagAsync(tagName);
+            await Db.AssignTagToEntry(entry.Id, tag.Id);
+        }
+
+        message = "Journal saved successfully ✔";
+        UpdatePreview();
+    }
+
+    void UpdatePreview(ChangeEventArgs e = null)
+    {
+        renderedContent = Markdown.ToHtml(content ?? "");
+    }
+
+    // Mood helpers
+    void SelectPrimaryMood(string mood) => selectedPrimaryMood = mood;
+    void ToggleSecondaryMood(string mood)
+    {
+        if (selectedSecondaryMoods.Contains(mood))
+            selectedSecondaryMoods.Remove(mood);
+        else if (selectedSecondaryMoods.Count <2)
+            selectedSecondaryMoods.Add(mood);
+    }
+
+    string GetMoodButtonStyle(string mood, string selected) =>
+        mood == selected ? "background-color:#6a5acd;color:white;margin:2px;" : "margin:2px;";
+
+    string GetMoodButtonStyle(string mood, List<string> selectedList) =>
+        selectedList.Contains(mood) ? "background-color:#6a5acd;color:white;margin:2px;" : "margin:2px;";
+
+    // Tag helpers
+    void ToggleTag(string tag)
+    {
+        if (selectedTags.Contains(tag))
+            selectedTags.Remove(tag);
+        else
+            selectedTags.Add(tag);
+    }
+
+    void AddCustomTag()
+    {
+        if (!string.IsNullOrWhiteSpace(newCustomTag) && !selectedTags.Contains(newCustomTag))
+        {
+            selectedTags.Add(newCustomTag);
+            if (!predefinedTags.Contains(newCustomTag))
+                predefinedTags.Add(newCustomTag);
+            newCustomTag = "";
+        }
+    }
+
+    string GetTagButtonStyle(string tag) =>
+        selectedTags.Contains(tag) ? "background-color:#6a5acd;color:white;margin:2px;" : "margin:2px;";
+
+    // Simple query string parser for NavigationManager.Uri
+    string GetQueryParam(Uri uri, string key)
+    {
+        if (uri == null) return null;
+        var q = uri.Query;
+        if (string.IsNullOrEmpty(q)) return null;
+        var trimmed = q.TrimStart('?');
+        var pairs = trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var p in pairs)
+        {
+            var kv = p.Split('=',2);
+            var k = Uri.UnescapeDataString(kv[0]);
+            if (string.Equals(k, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return kv.Length >1 ? Uri.UnescapeDataString(kv[1]) : string.Empty;
+            }
+        }
+        return null;
+    }
+}

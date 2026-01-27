@@ -1,0 +1,15 @@
+﻿@inherits LayoutComponentBase
+
+<div class="app-container">
+    <div class="content">
+        @Body
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="/">Home</a>
+        <a href="/journals">Journals</a>
+        <a href="/calendar">Calendar</a>
+        <a href="/settings">Settings</a>
+        <a href="/EntriesPginated">JournalList</a>
+    </nav>
+</div>
