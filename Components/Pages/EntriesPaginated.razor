@@ -1,6 +1,7 @@
 @page "/JournalList"
 @using JournalApp.Models
 @using JournalApp.Services
+@using System.Text.RegularExpressions
 @inject JournalDatabase Db
 @inject NavigationManager Navigation
 
@@ -267,11 +268,16 @@
         Navigation.NavigateTo($"/journals?date={date:yyyy-MM-dd}");
     }
 
-    // Helper to truncate text
-    string Truncate(string value, int maxChars)
+    // Helper to truncate text and strip markdown
+    string Truncate(string? value, int maxChars)
     {
         if (string.IsNullOrEmpty(value)) return "";
-        return value.Length <= maxChars ? value : value.Substring(0, maxChars) + "...";
+        
+        // Strip common markdown characters
+        string clean = Regex.Replace(value, @"\*\*|_|#|>|\[.*?\]\(.*?\)|`", "");
+        clean = Regex.Replace(clean, @"\n+", " ").Trim();
+        
+        return clean.Length <= maxChars ? clean : clean.Substring(0, maxChars).Trim() + "...";
     }
 }
 

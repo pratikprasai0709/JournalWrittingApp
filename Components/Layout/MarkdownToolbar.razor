@@ -1,52 +1,62 @@
 @inject IJSRuntime JSRuntime
 
 <div class="markdown-toolbar">
-    <button type="button" title="Bold" @onclick='() => WrapSelection("**", "**")' class="tool-btn"><b>B</b></button>
-    <button type="button" title="Italic" @onclick='() => WrapSelection("_", "_")' class="tool-btn"><i>I</i></button>
-    <button type="button" title="Heading 1" @onclick='() => WrapSelection("# ", "")' class="tool-btn">H1</button>
-    <button type="button" title="Heading 2" @onclick='() => WrapSelection("## ", "")' class="tool-btn">H2</button>
-    <button type="button" title="Heading 3" @onclick='() => WrapSelection("### ", "")' class="tool-btn">H3</button>
+    <button type="button" title="Bold" @onclick='() => Exec("bold")' class="tool-btn"><b>B</b></button>
+    <button type="button" title="Italic" @onclick='() => Exec("italic")' class="tool-btn"><i>I</i></button>
+    <button type="button" title="Heading 1" @onclick='() => Exec("formatBlock", "H1")' class="tool-btn">H1</button>
+    <button type="button" title="Heading 2" @onclick='() => Exec("formatBlock", "H2")' class="tool-btn">H2</button>
     <div class="separator"></div>
-    <button type="button" title="Bullet List" @onclick='() => WrapSelection("- ", "")' class="tool-btn">• List</button>
-    <button type="button" title="Link" @onclick='() => WrapSelection("[", "](url)")' class="tool-btn">🔗 Link</button>
+    <button type="button" title="Bullet List" @onclick='() => Exec("insertUnorderedList")' class="tool-btn">• List</button>
+    <button type="button" title="Numbered List" @onclick='() => Exec("insertOrderedList")' class="tool-btn">1. List</button>
+    <button type="button" title="Link" @onclick='AddLink' class="tool-btn">🔗 Link</button>
 </div>
 
 <style>
     .markdown-toolbar {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
-        margin-bottom: 12px;
+        gap: 4px;
+        margin-bottom: 0px; 
         padding: 6px;
-        background: var(--bg-secondary);
-        border-radius: 8px;
+        background: #f8f9fa; /* Light grey backdrop to make it pop */
         border: 1px solid var(--border-color);
+        border-bottom: none;
+        border-radius: 12px 12px 0 0;
     }
 
     .tool-btn {
-        background: transparent;
-        border: none;
-        border-radius: 4px;
-        padding: 6px 10px;
-        font-size: 0.85rem;
-        color: var(--text-secondary);
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #333;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-family: inherit;
+        min-width: 40px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
     }
 
     .tool-btn:hover {
-        background: var(--bg-body);
-        color: var(--primary-color);
-        transform: translateY(-1px);
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .tool-btn:active {
+        transform: translateY(0);
     }
 
     .separator {
         width: 1px;
-        height: 16px;
+        height: 20px;
         background: var(--border-color);
         margin: 0 4px;
     }
@@ -54,14 +64,20 @@
 
 @code {
     [Parameter] public ElementReference TargetElement { get; set; }
-    [Parameter] public EventCallback<string> OnContentChanged { get; set; }
+    [Parameter] public EventCallback OnContentChanged { get; set; }
 
-    private async Task WrapSelection(string before, string after)
+    private async Task Exec(string command, string value = null)
     {
-        var newValue = await JSRuntime.InvokeAsync<string>("editorJs.insertText", TargetElement, before, after);
+        await JSRuntime.InvokeVoidAsync("editorJs.executeCommand", command, value);
         if (OnContentChanged.HasDelegate)
-        {
-            await OnContentChanged.InvokeAsync(newValue);
-        }
+            await OnContentChanged.InvokeAsync();
+    }
+
+    private async Task AddLink()
+    {
+        // Simple prompt for Link URL
+        await JSRuntime.InvokeVoidAsync("eval", "const url = prompt('Enter URL:', 'https://'); if(url) document.execCommand('createLink', false, url);");
+        if (OnContentChanged.HasDelegate)
+            await OnContentChanged.InvokeAsync();
     }
 }

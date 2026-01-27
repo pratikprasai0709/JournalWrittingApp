@@ -1,24 +1,54 @@
 window.editorJs = {
-    insertText: function (element, textBefore, textAfter) {
+    executeCommand: function (command, value = null) {
+        document.execCommand(command, false, value);
+    },
+    getHtml: function (element) {
+        return element ? element.innerHTML : "";
+    },
+    setHtml: function (element, html) {
+        if (element) {
+            element.innerHTML = html;
+        }
+    },
+    getMarkdown: function (element) {
         if (!element) return "";
-
-        const start = element.selectionStart;
-        const end = element.selectionEnd;
-        const value = element.value;
-        const selection = value.substring(start, end);
-
-        const before = value.substring(0, start);
-        const after = value.substring(end);
-
-        // If something is selected, wrap it. Otherwise just insert tags.
-        element.value = before + textBefore + selection + textAfter + after;
-
-        // Restore focus and selection
-        element.focus();
-        const newPos = start + textBefore.length + selection.length;
-        element.setSelectionRange(newPos, newPos);
-
-        return element.value;
+        let html = element.innerHTML;
+        // Basic HTML to Markdown conversion
+        let md = html
+            .replace(/<b>(.*?)<\/b>/gi, '**$1**')
+            .replace(/<strong>(.*?)<\/strong>/gi, '**$1**')
+            .replace(/<i>(.*?)<\/i>/gi, '_$1_')
+            .replace(/<em>(.*?)<\/em>/gi, '_$1_')
+            .replace(/<h1>(.*?)<\/h1>/gi, '# $1\n')
+            .replace(/<h2>(.*?)<\/h2>/gi, '## $1\n')
+            .replace(/<h3>(.*?)<\/h3>/gi, '### $1\n')
+            .replace(/<ul>(.*?)<\/ul>/gi, (m, c) => c.replace(/<li>(.*?)<\/li>/gi, '- $1\n') + '\n')
+            .replace(/<ol>(.*?)<\/ol>/gi, (m, c) => {
+                let i = 1;
+                return c.replace(/<li>(.*?)<\/li>/gi, () => `${i++}. $1\n`) + '\n';
+            })
+            .replace(/<a href="(.*?)">(.*?)<\/a>/gi, '[$2]($1)')
+            .replace(/<br>/gi, '\n')
+            .replace(/<div>(.*?)<\/div>/gi, '\n$1')
+            .replace(/<p>(.*?)<\/p>/gi, '\n$1\n');
+        
+        // Clean up multiple newlines
+        return md.replace(/\n{3,}/g, '\n\n').trim();
+    },
+    insertText: function (element, textBefore, textAfter) {
+        // Keeping this for backward compatibility if needed, but updated for rich editor
+        if (!element) return "";
+        
+        const selection = window.getSelection();
+        if (!selection.rangeCount) return "";
+        
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        const newText = textBefore + selectedText + textAfter;
+        document.execCommand("insertHTML", false, newText);
+        
+        return element.innerHTML;
     },
     downloadPdf: function (htmlContent, fileName) {
         console.log('PDF Export started for:', fileName, 'HTML Length:', htmlContent.length);

@@ -14,7 +14,7 @@ namespace JournalApp.Services
         {
             var dbPath = Path.Combine(
                 FileSystem.AppDataDirectory,
-                "journal.db");
+                "journalWritting.db");
 
             _database = new SQLiteAsyncConnection(dbPath);
 
@@ -24,9 +24,7 @@ namespace JournalApp.Services
             _database.CreateTableAsync<EntryTag>().Wait();
         }
 
-        // -------------------- JOURNAL ENTRY METHODS --------------------
-
-        // Get all journal entries (newest first)
+        
         public Task<List<JournalEntry>> GetEntriesAsync()
         {
             return _database.Table<JournalEntry>()

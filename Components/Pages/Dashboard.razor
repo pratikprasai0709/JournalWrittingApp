@@ -6,14 +6,14 @@
 
 <div class="dashboard-container animate-fade-in">
     <div class="welcome-section">
-        <h1>Hello, <span class="highlight">Friend</span></h1>
+        <h1>Hello, <span class="highlight">hello, BUDDY</span></h1>
         <p class="subtitle">Your story continues today.</p>
     </div>
 
     <!-- Stats Row -->
     <div class="stats-row">
         <div class="stat-item">
-            <span class="stat-label">Entries</span>
+            <span class="stat-label">Total Journals</span>
             <span class="stat-value">@(isLoading ? "..." : stats.TotalEntries.ToString())</span>
         </div>
 
@@ -21,12 +21,12 @@
             <span class="stat-label">Streak</span>
             <div class="streak-val">
                 <span class="stat-value">@(isLoading ? "..." : stats.CurrentStreak.ToString())</span>
-                <span class="stat-sub">Best: @stats.LongestStreak</span>
+                <span class="stat-sub">Highest Streaks @stats.LongestStreak</span>
             </div>
         </div>
         
         <div class="stat-item">
-            <span class="stat-label">Top Mood</span>
+            <span class="stat-label">Favourite Mood</span>
             <span class="stat-value">@(isLoading ? "..." : stats.TopMood ?? "None")</span>
         </div>
     </div>

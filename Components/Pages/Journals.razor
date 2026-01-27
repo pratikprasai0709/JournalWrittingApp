@@ -4,6 +4,7 @@
 @using Markdig
 @inject JournalDatabase Db
 @inject NavigationManager Nav
+@inject IJSRuntime JSRuntime
 
 <div class="journal-editor-view animate-fade-in">
     <!-- Header with Meta -->
@@ -30,7 +31,7 @@
     <div class="editor-body">
         <div class="editor-tabs">
             <button class="tab-btn @(!isPreviewMode ? "active" : "")" @onclick="() => isPreviewMode = false">Write</button>
-            <button class="tab-btn @(isPreviewMode ? "active" : "")" @onclick="() => { isPreviewMode = true; UpdatePreview(); }">Preview</button>
+            <button class="tab-btn @(isPreviewMode ? "active" : "")" @onclick="async () => { isPreviewMode = true; await RefreshPreview(); }">Preview</button>
         </div>
 
         @if (!isPreviewMode)
@@ -39,20 +40,21 @@
                    @bind="title" 
                    class="minimal-title-input" />
 
-            <div class="textarea-wrapper">
-                <MarkdownToolbar TargetElement="contentArea" OnContentChanged="UpdateContentFromToolbar" />
-                <textarea @ref="contentArea"
-                          placeholder="Start typing..." 
-                          @bind="content" 
-                          @bind:event="oninput"
-                          @bind:after="UpdatePreview" 
-                          class="minimal-textarea"></textarea>
+            <div class="editor-container">
+                <MarkdownToolbar TargetElement="contentArea" OnContentChanged="RefreshPreview" />
+                <div @ref="contentArea"
+                     id="rich-editor"
+                     contenteditable="true"
+                     class="rich-textarea"
+                     @oninput="RefreshPreview"></div>
             </div>
+
+            
         }
         else
         {
             <div class="preview-container animate-fade-in">
-                <h1 class="preview-title">@(string.IsNullOrWhiteSpace(title) ? "Untitled" : title)</h1>
+                <h1 class="preview-title">@(string.IsNullOrWhiteSpace(title) ? "Your Title here" : title)</h1>
                 <div class="markdown-content">
                     @((MarkupString)renderedContent)
                 </div>
@@ -146,23 +148,51 @@
     
     .minimal-title-input::placeholder { opacity: 0.2; }
 
-    .minimal-textarea {
-        font-size: 1.15rem;
-        line-height: 1.8;
-        border: none;
-        padding: 16px 0;
-        min-height: 300px;
-        background: transparent;
-        color: var(--text-primary);
-        resize: none;
-        width: 100%;
-        outline: none;
+    .editor-container {
+        display: flex;
+        flex-direction: column;
     }
 
-    .textarea-wrapper {
-        border-radius: 8px;
+    .rich-textarea {
+        font-size: 1.15rem;
+        line-height: 1.8;
+        border: 1px solid var(--border-color);
+        border-top: none;
+        padding: 20px;
+        min-height: 350px;
         background: var(--bg-surface);
-        transition: all 0.2s;
+        color: var(--text-primary);
+        word-wrap: break-word;
+        outline: none;
+        border-radius: 0 0 8px 8px;
+    }
+    
+    .rich-textarea:empty:before {
+        content: "Start to write your thoughts.....";
+        color: var(--text-secondary);
+        opacity: 0.5;
+    }
+
+    .live-preview-container {
+        margin-top: 24px;
+        padding: 24px;
+        background: var(--bg-secondary);
+        border-radius: 12px;
+        border: 1px dashed var(--border-color);
+    }
+
+    .preview-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+        display: block;
+        letter-spacing: 0.1em;
+    }
+
+    .live-preview {
+        opacity: 0.85;
     }
 
     .editor-footer {
@@ -317,10 +347,12 @@
     string renderedContent = "";
     string message = "";
 
-    async Task UpdateContentFromToolbar(string newValue)
+    async Task RefreshPreview()
     {
-        content = newValue;
-        UpdatePreview();
+        // Get the markdown version via JS helper
+        content = await JSRuntime.InvokeAsync<string>("editorJs.getMarkdown", contentArea);
+        renderedContent = Markdown.ToHtml(content ?? "");
+        StateHasChanged();
     }
 
     // Moods
@@ -362,6 +394,10 @@
             title = entry.Title;
             content = entry.Content;
 
+            // Load HTML into editor
+            var html = Markdown.ToHtml(content ?? "");
+            await JSRuntime.InvokeVoidAsync("editorJs.setHtml", contentArea, html);
+
             if (!string.IsNullOrEmpty(entry.Moods))
             {
                 var moods = entry.Moods.Split(';');
@@ -377,18 +413,22 @@
         {
             title = "";
             content = "";
+            await JSRuntime.InvokeVoidAsync("editorJs.setHtml", contentArea, "");
             selectedPrimaryMood = "";
             selectedSecondaryMoods.Clear();
             selectedTags.Clear();
             entry = null;
         }
 
-        UpdatePreview();
+        renderedContent = Markdown.ToHtml(content ?? "");
     }
 
     // Save entry with moods and tags
     async Task SaveEntry()
     {
+        // Refresh content from editor before saving
+        content = await JSRuntime.InvokeAsync<string>("editorJs.getMarkdown", contentArea);
+        
         if (string.IsNullOrEmpty(selectedPrimaryMood))
         {
             message = "⚠️ Please select a primary mood!";
@@ -433,13 +473,9 @@
         message = "";
         StateHasChanged();
         
-        UpdatePreview();
+        await RefreshPreview();
     }
 
-    void UpdatePreview()
-    {
-        renderedContent = Markdown.ToHtml(content ?? "");
-    }
 
     // Mood helpers
     void SelectPrimaryMood(string mood) => selectedPrimaryMood = mood;
