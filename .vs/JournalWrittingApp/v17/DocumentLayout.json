@@ -3,16 +3,36 @@
   "WorkspaceRootPath": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\components\\pages\\dashboard.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:components\\pages\\dashboard.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\services\\journaldatabase.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:services\\journaldatabase.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\services\\journalpdfservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:services\\journalpdfservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\services\\journalsecurityservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:services\\journalsecurityservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\services\\journalthemeservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:services\\journalthemeservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\models\\journalentry.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:models\\journalentry.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\components\\pages\\journals.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
       "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:components\\pages\\journals.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\components\\pages\\dashboard.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:components\\pages\\dashboard.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|c:\\users\\prati\\onedrive - islingtoncollege.edu.np\\desktop\\new dotnet\\journalwrittingapp\\journalwrittingapp\\components\\pages\\entriespaginated.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{B8967F11-1E83-44B0-9A32-5FE8FD4EE9B3}|MyJournals.csproj|solutionrelative:components\\pages\\entriespaginated.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     }
   ],
   "DocumentGroupContainers": [
@@ -22,46 +42,110 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 0,
+          "SelectedChildIndex": 4,
           "Children": [
             {
               "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "JournalPdfService.cs",
+              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalPdfService.cs",
+              "RelativeDocumentMoniker": "Services\\JournalPdfService.cs",
+              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalPdfService.cs",
+              "RelativeToolTip": "Services\\JournalPdfService.cs",
+              "ViewState": "AgIAAHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-28T11:12:45.727Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "JournalEntry.cs",
+              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Models\\JournalEntry.cs",
+              "RelativeDocumentMoniker": "Models\\JournalEntry.cs",
+              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Models\\JournalEntry.cs",
+              "RelativeToolTip": "Models\\JournalEntry.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-28T11:05:00.557Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "JournalSecurityService.cs",
+              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalSecurityService.cs",
+              "RelativeDocumentMoniker": "Services\\JournalSecurityService.cs",
+              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalSecurityService.cs",
+              "RelativeToolTip": "Services\\JournalSecurityService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABEAAAAnAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-28T11:04:06.531Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "JournalThemeService.cs",
+              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalThemeService.cs",
+              "RelativeDocumentMoniker": "Services\\JournalThemeService.cs",
+              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalThemeService.cs",
+              "RelativeToolTip": "Services\\JournalThemeService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABMAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-28T10:42:33.291Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 0,
+              "Title": "JournalDatabase.cs",
+              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalDatabase.cs",
+              "RelativeDocumentMoniker": "Services\\JournalDatabase.cs",
+              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalDatabase.cs",
+              "RelativeToolTip": "Services\\JournalDatabase.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-28T07:06:20.374Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
               "Title": "Dashboard.razor",
               "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Components\\Pages\\Dashboard.razor",
               "RelativeDocumentMoniker": "Components\\Pages\\Dashboard.razor",
               "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Components\\Pages\\Dashboard.razor",
               "RelativeToolTip": "Components\\Pages\\Dashboard.razor",
-              "ViewState": "AgIAABgAAAAAAAAAAAAAAB0AAABaAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAASAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
               "WhenOpened": "2026-01-27T20:45:37.629Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "JournalDatabase.cs",
-              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalDatabase.cs",
-              "RelativeDocumentMoniker": "Services\\JournalDatabase.cs",
-              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Services\\JournalDatabase.cs",
-              "RelativeToolTip": "Services\\JournalDatabase.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAAAgAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-01-27T20:24:46.876Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 5,
               "Title": "Journals.razor",
               "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Components\\Pages\\Journals.razor",
               "RelativeDocumentMoniker": "Components\\Pages\\Journals.razor",
               "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Components\\Pages\\Journals.razor",
               "RelativeToolTip": "Components\\Pages\\Journals.razor",
-              "ViewState": "AgIAAKkAAAAAAAAAAADwv9sBAAAfAAAAAAAAAA==",
+              "ViewState": "AgIAAIcBAAAAAAAAAAAqwMQBAAANAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
               "WhenOpened": "2026-01-27T20:08:05.085Z",
               "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "EntriesPaginated.razor",
+              "DocumentMoniker": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Components\\Pages\\EntriesPaginated.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\EntriesPaginated.razor",
+              "ToolTip": "C:\\Users\\prati\\OneDrive - islingtoncollege.edu.np\\Desktop\\new dotnet\\JournalWrittingApp\\JournalWrittingApp\\Components\\Pages\\EntriesPaginated.razor",
+              "RelativeToolTip": "Components\\Pages\\EntriesPaginated.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAADgBAAAxAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-01-28T07:09:14.268Z"
             }
           ]
         }

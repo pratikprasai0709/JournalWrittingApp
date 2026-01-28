@@ -4,6 +4,7 @@
 @using System.Text.RegularExpressions
 @inject JournalDatabase Db
 @inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
 
 <div class="history-view animate-fade-in">
     <header class="history-header">
@@ -48,6 +49,12 @@
                         {
                             <span class="mood-dot" title="@e.Moods.Split(';')[0]"></span>
                         }
+                        <button class="delete-btn" @onclick:stopPropagation="true" @onclick="() => DeleteEntry(e)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             }
@@ -128,8 +135,31 @@
     .entry-content .title { font-size: 1.25rem; margin: 0 0 4px 0; font-weight: 600; }
     .entry-content .preview { font-size: 0.95rem; color: var(--text-secondary); margin: 0; line-height: 1.5; }
 
-    .entry-indicators { display: flex; align-items: center; padding-top: 8px; }
+    .entry-indicators { display: flex; align-items: center; gap: 12px; padding-top: 8px; }
     .mood-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary-color); opacity: 0.6; }
+
+    .delete-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0.3;
+    }
+
+    .entry-item-minimal:hover .delete-btn {
+        opacity: 1;
+    }
+
+    .delete-btn:hover {
+        color: #e74c3c;
+        background: rgba(231, 76, 60, 0.1);
+    }
 
     .pagination-minimal {
         display: flex;
@@ -175,7 +205,7 @@
     string selectedTag = "";
 
     int _currentPage = 1;
-    int _pageSize = 8; // Increased page size for grid
+    int _pageSize = 5;
     int _totalPages = 1;
 
     // --- Initialization ---
@@ -268,13 +298,28 @@
         Navigation.NavigateTo($"/journals?date={date:yyyy-MM-dd}");
     }
 
+    async Task DeleteEntry(JournalEntry entry)
+    {
+        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete the entry for {entry.EntryDate:MMM dd, yyyy}?");
+        if (confirmed)
+        {
+            await Db.DeleteEntryAsync(entry);
+            allEntries.Remove(entry);
+            ApplyFilter();
+            StateHasChanged();
+        }
+    }
+
     // Helper to truncate text and strip markdown
     string Truncate(string? value, int maxChars)
     {
         if (string.IsNullOrEmpty(value)) return "";
         
+        // Strip HTML tags first
+        string clean = Regex.Replace(value, "<.*?>", string.Empty);
+        
         // Strip common markdown characters
-        string clean = Regex.Replace(value, @"\*\*|_|#|>|\[.*?\]\(.*?\)|`", "");
+        clean = Regex.Replace(clean, @"\*\*|_|#|>|\[.*?\]\(.*?\)|`", "");
         clean = Regex.Replace(clean, @"\n+", " ").Trim();
         
         return clean.Length <= maxChars ? clean : clean.Substring(0, maxChars).Trim() + "...";

@@ -28,26 +28,28 @@ window.editorJs = {
                 return c.replace(/<li>(.*?)<\/li>/gi, () => `${i++}. $1\n`) + '\n';
             })
             .replace(/<a href="(.*?)">(.*?)<\/a>/gi, '[$2]($1)')
+            .replace(/<span.*?>(.*?)<\/span>/gi, '$1') // Strip spans
             .replace(/<br>/gi, '\n')
             .replace(/<div>(.*?)<\/div>/gi, '\n$1')
             .replace(/<p>(.*?)<\/p>/gi, '\n$1\n');
-        
-        // Clean up multiple newlines
+
+        // Final pass to strip any remaining HTML tags for safety
+        md = md.replace(/<[^>]*>?/gm, '');
         return md.replace(/\n{3,}/g, '\n\n').trim();
     },
     insertText: function (element, textBefore, textAfter) {
         // Keeping this for backward compatibility if needed, but updated for rich editor
         if (!element) return "";
-        
+
         const selection = window.getSelection();
         if (!selection.rangeCount) return "";
-        
+
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
-        
+
         const newText = textBefore + selectedText + textAfter;
         document.execCommand("insertHTML", false, newText);
-        
+
         return element.innerHTML;
     },
     downloadPdf: function (htmlContent, fileName) {

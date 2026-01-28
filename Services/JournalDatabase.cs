@@ -78,9 +78,16 @@ namespace JournalApp.Services
         }
 
         // Delete entry
-        public Task<int> DeleteEntryAsync(JournalEntry entry)
+        public async Task<int> DeleteEntryAsync(JournalEntry entry)
         {
-            return _database.DeleteAsync(entry);
+            if (entry.Id != 0)
+            {
+                // Clean up associated tags first
+                await _database.Table<EntryTag>()
+                                .Where(et => et.EntryId == entry.Id)
+                                .DeleteAsync();
+            }
+            return await _database.DeleteAsync(entry);
         }
 
         // -------------------- TAG METHODS --------------------
